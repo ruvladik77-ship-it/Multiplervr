@@ -1,6 +1,6 @@
-name = "banana-front-mp"
+name = "multiplervr"
 main = "src/index.js"
-compatibility_date = "2024-09-23"
+compatibility_date = "2024-12-31"
 
 [[durable_objects.bindings]]
 name = "ROOMS"
@@ -10,5 +10,3 @@ class_name = "GameRoom"
 tag = "v1"
 new_classes = ["GameRoom"]
 
-# Optional: set a custom domain later
-# routes = [{ pattern = "mp.yourdomain.com", custom_domain = true }]
