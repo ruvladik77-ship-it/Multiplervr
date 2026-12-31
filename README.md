@@ -5,107 +5,90 @@ WebSocket-сервер комнат для игры **«Банановый фр�
 
 После деплоя получишь URL вида:
 ```text
-https://banana-front-mp.твой-аккаунт.workers.dev
+https://multiplervr.твой-аккаунт.workers.dev
 ```
 Его нужно вставить в поле **«Сервер Cloudflare»** в меню игры.
 
 ---
 
-## Способ 1: Деплой через GitHub (рекомендуется)
+## Важно: структура репозитория
 
-Тебе не нужен компьютер с Node.js — всё через сайт.
-
-### Шаг 1. Создай репозиторий на GitHub
-
-1. Зайди на [github.com](https://github.com) → **New repository**
-2. Название, например: `banana-front-mp`
-3. Public или Private — на твой выбор
-4. **Не** ставь галочки README / .gitignore (файлы уже есть)
-5. Create repository
-
-### Шаг 2. Залей эти файлы в репозиторий
-
-В корне репозитория должны быть **ровно** такие файлы:
+В **корне** репозитория должны быть **ровно** эти файлы (без папки `src`):
 
 ```text
 banana-front-mp/
-├── README.md
+├── index.js          ← главный файл (обязательно)
 ├── package.json
 ├── wrangler.toml
 ├── .gitignore
-└── src/
-    └── index.js
+└── README.md
 ```
 
-Как залить:
+Если файла `index.js` в корне нет — будет ошибка  
+`The entry-point file at "index.js" was not found`.
 
-**Вариант A — через сайт GitHub**
-1. В пустом репозитории нажми **uploading an existing file**
-2. Перетащи папки/файлы: `package.json`, `wrangler.toml`, `src/index.js`, `README.md`, `.gitignore`
-3. Commit changes
+---
 
-**Вариант B — через git (если есть терминал)**
-```bash
-git clone https://github.com/ТВОЙ_ЛОГИН/banana-front-mp.git
-cd banana-front-mp
-# скопируй сюда все файлы из этого проекта
-git add .
-git commit -m "Banana Front multiplayer server"
-git push
-```
+## Способ 1: Деплой через GitHub (рекомендуется)
 
-### Шаг 3. Подключи репозиторий в Cloudflare
+### Шаг 1. Создай репозиторий
 
-1. Открой [dash.cloudflare.com](https://dash.cloudflare.com)
-2. Слева: **Workers & Pages** → **Create** → **Create Worker**  
-   или **Workers & Pages** → **Overview** → **Create application**
-3. Выбери **Import a repository** / **Connect to Git**
-4. Авторизуй GitHub и выбери репозиторий `banana-front-mp`
-5. Настройки:
-   - **Project name**: `banana-front-mp` (или любое)
-   - **Production branch**: `main` (или `master`)
-   - Cloudflare сам подхватит `wrangler.toml`
-6. **Save and Deploy**
+1. [github.com](https://github.com) → **New repository**
+2. Название: `banana-front-mp`
+3. **Не** ставь галочки README / .gitignore
+4. Create repository
 
-Если спросит про **Durable Objects migration** — подтверди (в `wrangler.toml` уже есть `migrations`).
+### Шаг 2. Залей файлы
+
+Создай в корне репозитория 4 файла (скопируй содержимое из разделов ниже):
+
+- `index.js`
+- `package.json`
+- `wrangler.toml`
+- `.gitignore`
+
+**Через сайт GitHub:**
+1. **Add file** → **Create new file**
+2. Вставь имя файла и код
+3. Commit changes  
+Повтори для каждого файла.
+
+### Шаг 3. Подключи в Cloudflare
+
+1. [dash.cloudflare.com](https://dash.cloudflare.com)
+2. **Workers & Pages** → **Create** → **Import a repository** / **Connect to Git**
+3. Выбери репозиторий `banana-front-mp`
+4. **Save and Deploy**
+
+Если спросит про **Durable Objects migration** — подтверди.
 
 ### Шаг 4. Возьми URL
 
-После деплоя Cloudflare покажет адрес:
+После деплоя скопируй адрес вида:
 ```text
-https://banana-front-mp.XXXX.workers.dev
+https://multiplervr.XXXX.workers.dev
 ```
-
-Скопируй его **без** `/` в конце.
+(без `/` в конце)
 
 ### Шаг 5. В игре
 
 1. Открой `banana_front.html`
-2. В поле **Сервер Cloudflare** вставь URL
-3. **Создать комнату** → появится код
+2. Вставь URL в поле **Сервер Cloudflare**
+3. **Создать комнату** → получишь код
 4. Друг вводит тот же URL + код → **Присоединиться**
 5. Хост выбирает город и жмёт **В бой**
 
 ---
 
-## Способ 2: Деплой с компьютера (wrangler)
+## Способ 2: Деплой с компьютера
 
 ```bash
-# 1. Клонируй репозиторий
 git clone https://github.com/ТВОЙ_ЛОГИН/banana-front-mp.git
 cd banana-front-mp
-
-# 2. Установи зависимости
 npm install
-
-# 3. Войди в Cloudflare (откроется браузер)
 npx wrangler login
-
-# 4. Деплой
 npx wrangler deploy
 ```
-
-В конце терминал выведет URL воркера.
 
 Локальный тест:
 ```bash
@@ -115,16 +98,7 @@ npx wrangler dev
 
 ---
 
-## Структура проекта
-
-| Файл | Назначение |
-|------|------------|
-| `wrangler.toml` | Имя воркера, привязка Durable Object `ROOMS` |
-| `src/index.js` | Worker + класс `GameRoom` (комнаты по WebSocket) |
-| `package.json` | Скрипты `dev` / `deploy` |
-| `.gitignore` | Игнор node_modules, .wrangler и логов |
-
-### API
+## API
 
 | Путь | Описание |
 |------|----------|
@@ -134,7 +108,7 @@ npx wrangler dev
 
 Код комнаты: 2–32 символа (`A-Z`, `0-9`, `_`, `-`).
 
-### Сообщения WebSocket (JSON)
+### Сообщения WebSocket
 
 **Клиент → сервер**
 ```json
@@ -154,90 +128,25 @@ npx wrangler dev
 
 ---
 
-## Важно
-
-- Веб-загрузка файлов на dash.cloudflare.com **не подходит** (нужен Git или `wrangler deploy`).
-- Durable Objects бесплатно хватает для небольших комнат (примерно до 10–20 игроков).
-- Если поле сервера в игре **пустое** — используется P2P (PeerJS) без Cloudflare.
-
----
-
 ## Быстрая проверка после деплоя
 
-Открой в браузере:
 ```text
 https://ТВОЙ-ВОРКЕР.workers.dev/
 ```
 Должно показать: `Banana Front Multiplayer OK`
 
-Потом:
 ```text
 https://ТВОЙ-ВОРКЕР.workers.dev/new
 ```
 Должен вернуть JSON с кодом комнаты.
 
-Готово — можно играть вдвоём.
+---
+
+# Файлы проекта (скопируй как есть)
 
 ---
 
-# Все файлы проекта (единый README)
-
-Ниже — полное содержимое каждого файла. Можно скопировать и создать структуру репозитория вручную.
-
----
-
-## `.gitignore`
-
-```gitignore
-node_modules/
-.wrangler/
-.dev.vars
-.DS_Store
-*.log
-dist/
-```
-
----
-
-## `package.json`
-
-```json
-{
-  "name": "banana-front-mp",
-  "version": "1.0.0",
-  "private": true,
-  "description": "Cloudflare Workers + Durable Objects multiplayer backend for Banana Front",
-  "scripts": {
-    "dev": "wrangler dev",
-    "deploy": "wrangler deploy"
-  },
-  "devDependencies": {
-    "wrangler": "^3.78.0"
-  }
-}
-```
-
----
-
-## `wrangler.toml`
-
-```toml
-name = "multiplervr"
-main = "src/index.js"
-compatibility_date = "2024-12-31"
-
-[[durable_objects.bindings]]
-name = "ROOMS"
-class_name = "GameRoom"
-
-[[migrations]]
-tag = "v1"
-new_classes = ["GameRoom"]
-```
-
----
-
-## `src/index.js`
+## `index.js`
 
 ```js
 /**
@@ -388,7 +297,12 @@ export class GameRoom {
         break;
 
       case "chat":
-        this.broadcast({ t: "chat", id, name: session.name, text: String(data.text || "").slice(0, 120) });
+        this.broadcast({
+          t: "chat",
+          id,
+          name: session.name,
+          text: String(data.text || "").slice(0, 120),
+        });
         break;
 
       case "ping":
@@ -475,3 +389,58 @@ export default {
   },
 };
 ```
+
+---
+
+## `package.json`
+
+```json
+{
+  "name": "banana-front-mp",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cloudflare Workers + Durable Objects multiplayer backend for Banana Front",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^3.78.0"
+  }
+}
+```
+
+---
+
+## `wrangler.toml`
+
+```toml
+name = "multiplervr"
+main = "index.js"
+compatibility_date = "2024-12-31"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "GameRoom"
+
+[[migrations]]
+tag = "v1"
+new_classes = ["GameRoom"]
+```
+
+---
+
+## `.gitignore`
+
+```gitignore
+node_modules/
+.wrangler/
+.dev.vars
+.DS_Store
+*.log
+dist/
+```
+
+---
+
+Готово. Создай в репозитории файлы **в корне** (особенно `index.js` и `wrangler.toml` с `main = "index.js"`), закоммить и задеплой заново.
