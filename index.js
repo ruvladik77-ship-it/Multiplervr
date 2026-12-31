@@ -1,16 +1,13 @@
 /**
  * Banana Front – Cloudflare Multiplayer
  * Worker + Durable Object rooms over WebSocket
- *
- * Deploy:  npx wrangler deploy
- * Then set the worker URL in the game (mp-server input).
  */
 
 export class GameRoom {
   constructor(state, env) {
     this.state = state;
     this.env = env;
-    this.sessions = new Map(); // id -> { ws, team, name }
+    this.sessions = new Map();
     this.hostId = null;
     this.city = null;
     this.mapType = "city";
@@ -20,7 +17,6 @@ export class GameRoom {
   async fetch(request) {
     const url = new URL(request.url);
 
-    // WebSocket upgrade
     if (request.headers.get("Upgrade") === "websocket") {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
@@ -28,7 +24,6 @@ export class GameRoom {
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    // Simple status
     if (url.pathname === "/status") {
       return Response.json({
         players: this.sessions.size,
@@ -51,7 +46,6 @@ export class GameRoom {
 
     if (!this.hostId) this.hostId = id;
 
-    // Welcome
     this.send(ws, {
       t: "welcome",
       id,
@@ -77,7 +71,6 @@ export class GameRoom {
     ws.addEventListener("close", () => {
       this.sessions.delete(id);
       if (this.hostId === id) {
-        // pass host to next player
         this.hostId = this.sessions.keys().next().value || null;
       }
       this.broadcast({ t: "leave", id, players: this.listPlayers() });
@@ -95,7 +88,6 @@ export class GameRoom {
     switch (data.t) {
       case "pos":
         session.lastPos = data;
-        // relay to others (lightweight)
         this.broadcast(
           {
             t: "pos",
@@ -132,7 +124,6 @@ export class GameRoom {
         break;
 
       case "start":
-        // only host can start
         if (id !== this.hostId) return;
         this.started = true;
         this.city = data.city ?? 0;
@@ -146,7 +137,12 @@ export class GameRoom {
         break;
 
       case "chat":
-        this.broadcast({ t: "chat", id, name: session.name, text: String(data.text || "").slice(0, 120) });
+        this.broadcast({
+          t: "chat",
+          id,
+          name: session.name,
+          text: String(data.text || "").slice(0, 120),
+        });
         break;
 
       case "ping":
@@ -184,12 +180,10 @@ export class GameRoom {
   }
 }
 
-// ---------- Worker entry ----------
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // CORS for browser
     if (request.method === "OPTIONS") {
       return new Response(null, {
         headers: {
@@ -200,15 +194,12 @@ export default {
       });
     }
 
-    // Health
     if (url.pathname === "/" || url.pathname === "/health") {
       return new Response("Banana Front Multiplayer OK", {
         headers: { "Access-Control-Allow-Origin": "*" },
       });
     }
 
-    // Room: /room/:code
-    // WebSocket connects to /room/ABC123?team=0&name=Player
     const match = url.pathname.match(/^\/room\/([a-zA-Z0-9_-]{2,32})$/);
     if (match) {
       const roomCode = match[1].toUpperCase();
@@ -217,7 +208,6 @@ export default {
       return stub.fetch(request);
     }
 
-    // Create random room code helper
     if (url.pathname === "/new") {
       const code = Math.random().toString(36).slice(2, 8).toUpperCase();
       return Response.json(
